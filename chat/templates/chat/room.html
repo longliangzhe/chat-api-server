@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聊天房间 - {{ room_name }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        #chat-container {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: white;
+            overflow: hidden;
+        }
+        #messages {
+            height: 400px;
+            overflow-y: scroll;
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        #message-form {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        #message-input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+        #send-button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        #send-button:hover {
+            background-color: #0056b3;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+        }
+        .message .username {
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 5px;
+        }
+        .message .content {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>聊天房间: {{ room_name }}</h1>
+    <div id="chat-container">
+        <div id="messages">
+            <!-- 消息将显示在这里 -->
+        </div>
+        <form id="message-form">
+            <input type="text" id="message-input" placeholder="输入消息..." required>
+            <button type="submit" id="send-button">发送</button>
+        </form>
+    </div>
+
+    <script>
+        // 获取房间名称和用户名
+        const roomName = "{{ room_name }}";
+        const username = "{{ request.user.username }}";
+        
+        // 创建WebSocket连接
+        const chatSocket = new WebSocket(
+            'ws://' + window.location.host +
+            '/ws/chat/' + roomName + '/'
+        );
+        
+        // 接收消息
+        chatSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            messageDiv.innerHTML = `
+                <div class="username">${data.username}</div>
+                <div class="content">${data.message}</div>
+            `;
+            document.getElementById('messages').appendChild(messageDiv);
+            // 滚动到底部
+            document.getElementById('messages').scrollTop = 
+                document.getElementById('messages').scrollHeight;
+        };
+        
+        // 连接关闭处理
+        chatSocket.onclose = function(e) {
+            console.error('聊天连接已关闭');
+        };
+        
+        // 发送消息表单
+        document.getElementById('message-form').onsubmit = function(e) {
+            e.preventDefault();
+            const messageInputDom = document.getElementById('message-input');
+            const message = messageInputDom.value;
+            
+            // 发送消息到WebSocket
+            chatSocket.send(JSON.stringify({
+                'message': message,
+                'username': username
+            }));
+            
+            // 清空输入框
+            messageInputDom.value = '';
+        };
+    </script>
+</body>
+</html>
