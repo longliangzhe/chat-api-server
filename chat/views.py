@@ -14,6 +14,13 @@ def api_info(request):
         'version': '1.0.0',
         'endpoints': [
             {
+                'url': '/api/register/',
+                'method': 'POST',
+                'description': '用户注册',
+                'params': {'username': '用户名', 'password': '密码', 'email': '邮箱（可选）'},
+                'requires_auth': False
+            },
+            {
                 'url': '/api/login/',
                 'method': 'POST',
                 'description': '用户登录',
@@ -78,6 +85,48 @@ def login_view(request):
             return JsonResponse({'success': True, 'message': '登录成功', 'user': user.username})
         else:
             return JsonResponse({'success': False, 'error': '用户名或密码错误'}, status=401)
+    else:
+        return JsonResponse({'success': False, 'error': '只支持POST请求'}, status=405)
+
+# 用户注册API
+@csrf_exempt
+def register_view(request):
+    if request.method == 'POST':
+        # 支持表单数据和JSON数据
+        if request.content_type == 'application/json':
+            import json
+            data = json.loads(request.body)
+            username = data.get('username')
+            password = data.get('password')
+            email = data.get('email', '')
+        else:
+            username = request.POST.get('username')
+            password = request.POST.get('password')
+            email = request.POST.get('email', '')
+        
+        # 验证必要参数
+        if not username or not password:
+            return JsonResponse({'success': False, 'error': '用户名和密码不能为空'}, status=400)
+        
+        # 验证用户名长度
+        if len(username) < 3:
+            return JsonResponse({'success': False, 'error': '用户名至少需要3个字符'}, status=400)
+        
+        # 验证密码强度
+        if len(password) < 6:
+            return JsonResponse({'success': False, 'error': '密码至少需要6个字符'}, status=400)
+        
+        # 检查用户名是否已存在
+        from django.contrib.auth.models import User
+        if User.objects.filter(username=username).exists():
+            return JsonResponse({'success': False, 'error': '用户名已存在'}, status=400)
+        
+        # 创建新用户
+        try:
+            user = User.objects.create_user(username=username, password=password, email=email)
+            return JsonResponse({'success': True, 'message': '用户注册成功', 'user': user.username})
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': f'注册失败: {str(e)}'}, status=500)
     else:
         return JsonResponse({'success': False, 'error': '只支持POST请求'}, status=405)
 

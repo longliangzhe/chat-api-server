@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     # API路由
+    path('api/register/', views.register_view, name='api_register'),
     path('api/login/', views.login_view, name='api_login'),
     path('api/logout/', views.logout_view, name='api_logout'),
     path('api/rooms/', views.index, name='api_rooms'),
